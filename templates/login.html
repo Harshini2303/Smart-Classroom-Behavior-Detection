@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    if (localStorage.getItem('scm-theme') === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sign in to the Smart Classroom Monitor dashboard.">
+  <meta name="theme-color" content="#06090f">
+  <title>Sign In · Smart Classroom Monitor</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e40af'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='url(%23g)'/%3E%3Cpath d='M9 21V12l7-4 7 4v9M9 21l3-2 5 2 5-2 1 .5M9 21h14M14 12v9M18 12v9' stroke='%23e2e8f0' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:    #06090f;
+      --s0:    #090e18;
+      --s1:    #0d1626;
+      --s2:    #111e32;
+      --b0:    #1c2d44;
+      --b1:    #24385a;
+      --t1:    #e2e8f0;
+      --t2:    #94a3b8;
+      --t3:    #64748b;
+      --acc:   #3b82f6;
+      --acc-d: #1e40af;
+      --err:   #ef4444;
+      --shadow-2: 0 8px 28px rgba(0,0,0,.5);
+      --shadow-3: 0 24px 70px rgba(0,0,0,.55);
+      --glass-card: rgba(13,22,38,.75);
+    }
+
+    :root[data-theme="light"] {
+      --bg:    #eef1f7;
+      --s0:    #ffffff;
+      --s1:    #ffffff;
+      --s2:    #f1f4f9;
+      --b0:    #e2e6ee;
+      --b1:    #cbd2e0;
+      --t1:    #0f172a;
+      --t2:    #475569;
+      --t3:    #64748b;
+      --acc:   #2563eb;
+      --acc-d: #1e40af;
+      --err:   #dc2626;
+      --shadow-2: 0 8px 28px rgba(15,23,42,.08);
+      --shadow-3: 0 24px 70px rgba(15,23,42,.12);
+      --glass-card: rgba(255,255,255,.75);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: rgba(59,130,246,.35); color: var(--t1); }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(59,130,246,.12) 0%, transparent 55%),
+        radial-gradient(ellipse 45% 35% at 100% 100%, rgba(16,185,129,.05) 0%, transparent 60%),
+        radial-gradient(ellipse 45% 35% at 0% 100%, rgba(59,130,246,.05) 0%, transparent 60%);
+      color: var(--t1);
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .card {
+      width: 100%; max-width: 380px;
+      background: var(--glass-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--b0);
+      border-radius: 16px;
+      padding: 36px 32px 28px;
+      box-shadow: var(--shadow-3);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--acc) 50%, transparent 100%);
+    }
+
+    .brand { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; }
+    .brand-icon {
+      width: 52px; height: 52px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--acc-d), var(--acc));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 6px 20px rgba(59,130,246,.35);
+    }
+    .brand-title { font-size: 17px; font-weight: 700; letter-spacing: -.2px; text-align: center; }
+    .brand-sub {
+      font-size: 10.5px; font-weight: 600; color: var(--t3);
+      letter-spacing: 1.6px; text-transform: uppercase; text-align: center;
+    }
+
+    form { display: flex; flex-direction: column; gap: 16px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 11px; font-weight: 600; color: var(--t2);
+      letter-spacing: .3px; text-transform: uppercase;
+    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap svg {
+      position: absolute; left: 13px; width: 15px; height: 15px;
+      color: var(--t3); pointer-events: none; flex-shrink: 0;
+    }
+    .input-wrap input {
+      width: 100%;
+      background: var(--s1);
+      border: 1px solid var(--b0);
+      border-radius: 9px;
+      padding: 11px 13px 11px 38px;
+      font-family: inherit; font-size: 13.5px; color: var(--t1);
+      outline: none;
+      transition: border-color .18s, background .18s, box-shadow .18s;
+    }
+    .input-wrap input::placeholder { color: var(--t3); }
+    .input-wrap input:focus {
+      border-color: var(--acc);
+      background: var(--s2);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.14);
+    }
+    .input-wrap input[type="password"],
+    .input-wrap input[type="text"].has-toggle {
+      padding-right: 38px;
+    }
+
+    .toggle-pw {
+      position: absolute; right: 6px;
+      width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; border: none; border-radius: 6px;
+      color: var(--t3); cursor: pointer;
+      transition: color .15s, background .15s;
+    }
+    .toggle-pw:hover { color: var(--t2); background: rgba(255,255,255,.04); }
+    .toggle-pw svg { width: 16px; height: 16px; pointer-events: none; }
+    .toggle-pw .eye-off { display: none; }
+    .toggle-pw.showing .eye { display: none; }
+    .toggle-pw.showing .eye-off { display: block; }
+
+    .submit-btn {
+      margin-top: 6px;
+      width: 100%;
+      background: linear-gradient(135deg, var(--acc-d), var(--acc));
+      border: none; border-radius: 9px;
+      padding: 12px;
+      font-family: inherit; font-size: 13.5px; font-weight: 700; color: #fff;
+      letter-spacing: .2px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(59,130,246,.3);
+      transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .submit-btn:hover { filter: brightness(1.08); box-shadow: 0 6px 22px rgba(59,130,246,.4); }
+    .submit-btn:active { transform: translateY(1px); }
+    .submit-btn svg { width: 15px; height: 15px; }
+
+    .error-banner {
+      display: flex; align-items: center; gap: 9px;
+      background: rgba(239,68,68,.08);
+      border: 1px solid rgba(239,68,68,.25);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px; font-weight: 500;
+    }
+    .error-banner svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .foot-note {
+      margin-top: 22px;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 10.5px; color: var(--t3); letter-spacing: .2px;
+    }
+    .foot-note svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    .theme-toggle-btn {
+      position: absolute; top: 14px; right: 14px;
+      width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--s2); border: 1px solid var(--b0); border-radius: 8px;
+      color: var(--t3); cursor: pointer;
+      transition: color .15s, background .15s, border-color .15s;
+    }
+    .theme-toggle-btn:hover { color: var(--t1); border-color: var(--b1); }
+    .theme-toggle-btn svg { width: 15px; height: 15px; pointer-events: none; }
+    .theme-toggle-btn .icon-moon { display: none; }
+    .theme-toggle-btn.is-light .icon-sun  { display: none; }
+    .theme-toggle-btn.is-light .icon-moon { display: block; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <button type="button" class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle color theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-icon">🎓</div>
+      <div class="brand-title">Smart Classroom Monitor</div>
+      <div class="brand-sub">Behavior Detection System</div>
+    </div>
+
+    {% if error %}
+    <div class="error-banner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}" autocomplete="off">
+      <div class="field">
+        <label for="username">Username</label>
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" id="username" name="username" placeholder="Enter your username" required autofocus>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="password" name="password" placeholder="Enter your password" required>
+          <button type="button" class="toggle-pw" id="toggle-pw" aria-label="Show password" aria-pressed="false">
+            <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="submit-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Sign In
+      </button>
+    </form>
+
+    <div class="foot-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>Authorized personnel only</span>
+    </div>
+  </div>
+
+  <script>
+    const pwInput = document.getElementById('password');
+    const toggle  = document.getElementById('toggle-pw');
+    toggle.addEventListener('click', () => {
+      const showing = pwInput.type === 'text';
+      pwInput.type = showing ? 'password' : 'text';
+      pwInput.classList.toggle('has-toggle', !showing);
+      toggle.classList.toggle('showing', !showing);
+      toggle.setAttribute('aria-pressed', String(!showing));
+      toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    });
+
+    /* ── Theme ── */
+    function setTheme(theme) {
+      if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      else document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('scm-theme', theme);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#eef1f7' : '#06090f');
+      const btn = document.getElementById('theme-toggle');
+      if (btn) btn.classList.toggle('is-light', theme === 'light');
+    }
+    (function syncThemeToggleState() {
+      const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const btn = document.getElementById('theme-toggle');
+      if (btn) btn.classList.toggle('is-light', theme === 'light');
+    })();
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      setTheme(current === 'light' ? 'dark' : 'light');
+    });
+  </script>
+</body>
+</html>

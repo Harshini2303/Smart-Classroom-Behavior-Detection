@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Dashboard — Smart Classroom Monitor{% endblock %}
+{% block meta_description %}Monthly rollup of classroom behavior detections.{% endblock %}
+
+{% block head_extra %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+  <div class="page-hdr">
+    <div>
+      <div class="page-title">Monthly Dashboard</div>
+      <div class="page-sub">Last 30 days, rolling</div>
+    </div>
+    <a class="export-btn" href="{{ url_for('export_report', range='monthly') }}">⬇ Download Monthly Report</a>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-card" data-k="total">
+      <span class="kpi-ghost">📋</span>
+      <span class="kpi-label">Total Detections</span>
+      <div class="kpi-row"><span class="kpi-num" id="kpi-total">--</span></div>
+      <span class="kpi-sub">last 30 days</span>
+    </div>
+    <div class="kpi-card" data-k="behavior">
+      <span class="kpi-ghost">📊</span>
+      <span class="kpi-label">Most Common</span>
+      <div class="kpi-row"><span class="kpi-num" id="kpi-behavior" style="font-size:16px;">--</span></div>
+      <span class="kpi-sub">behavior</span>
+    </div>
+    <div class="kpi-card" data-k="day">
+      <span class="kpi-ghost">📅</span>
+      <span class="kpi-label">Busiest Day</span>
+      <div class="kpi-row"><span class="kpi-num" id="kpi-day" style="font-size:16px;">--</span></div>
+      <span class="kpi-sub">most detections</span>
+    </div>
+    <div class="kpi-card" data-k="student">
+      <span class="kpi-ghost">👤</span>
+      <span class="kpi-label">Busiest Student</span>
+      <div class="kpi-row"><span class="kpi-num" id="kpi-student" style="font-size:16px;">--</span></div>
+      <span class="kpi-sub">most detections</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-hdr-icon">📈</span>
+      <span class="card-hdr-title">Daily Trend</span>
+    </div>
+    <div class="chart-body" style="height:240px;">
+      <canvas id="monthly-chart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-hdr-icon">📊</span>
+      <span class="card-hdr-title">Behavior Breakdown</span>
+    </div>
+    <div class="bars-body" id="monthly-bars">
+      <div class="no-data">Loading…</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const LABELS    = { using_phone: "Using Phone", distracted: "Distracted", sleeping: "Sleeping", fighting: "Fighting" };
+  const ICONS     = { using_phone: "📱", distracted: "👀", sleeping: "😴", fighting: "⚡" };
+  const BEHAVIORS = ["using_phone", "distracted", "sleeping", "fighting"];
+  const COLOR_KEY = { using_phone: "phn", distracted: "dis", sleeping: "slp", fighting: "fgt" };
+
+  Chart.defaults.font.family = "'Inter', sans-serif";
+
+  const ctx = document.getElementById("monthly-chart").getContext("2d");
+  const chart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: BEHAVIORS.map(b => ({
+        label: LABELS[b], data: [], tension: 0.4, pointRadius: 1.5, borderWidth: 1.5,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 400 },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { font: { size: 10 }, boxWidth: 10, padding: 10, usePointStyle: true },
+        },
+        tooltip: {
+          borderWidth: 1,
+          titleFont: { size: 10 }, bodyFont: { size: 11 },
+        },
+      },
+      scales: {
+        x: { ticks: { font: { size: 9 }, maxTicksLimit: 10 }, grid: {} },
+        y: { ticks: { font: { size: 9 }, stepSize: 1, precision: 0 }, grid: {}, min: 0 },
+      },
+    },
+  });
+
+  function applyChartColors() {
+    const c = scmChartColors();
+    Chart.defaults.color = c.text;
+
+    chart.data.datasets.forEach((ds, i) => {
+      const hex = c[COLOR_KEY[BEHAVIORS[i]]];
+      ds.borderColor     = hex;
+      ds.backgroundColor = scmHexToRgba(hex, .08);
+    });
+
+    const o = chart.options;
+    o.plugins.legend.labels.color     = c.text;
+    o.plugins.tooltip.backgroundColor = c.tooltipBg;
+    o.plugins.tooltip.borderColor     = c.tooltipBorder;
+    o.plugins.tooltip.titleColor      = c.tooltipTitle;
+    o.plugins.tooltip.bodyColor       = c.tooltipBody;
+    o.scales.x.ticks.color = c.text;
+    o.scales.x.grid.color  = c.grid;
+    o.scales.y.ticks.color = c.text;
+    o.scales.y.grid.color  = c.grid;
+
+    chart.update();
+  }
+  applyChartColors();
+  window.addEventListener("scm:theme-change", applyChartColors);
+
+  function fmtDate(iso) {
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  async function load() {
+    try {
+      const res  = await fetch("/api/summary?range=monthly");
+      const data = await res.json();
+
+      document.getElementById("kpi-total").textContent    = data.total_detections ?? "--";
+      document.getElementById("kpi-behavior").textContent = data.most_common_behavior ? (LABELS[data.most_common_behavior] || data.most_common_behavior) : "—";
+      document.getElementById("kpi-day").textContent      = data.busiest_day ? fmtDate(data.busiest_day) : "—";
+      document.getElementById("kpi-student").textContent  = data.busiest_student || "—";
+
+      const daily = data.daily_counts || [];
+      chart.data.labels = daily.map(d => fmtDate(d.date));
+      BEHAVIORS.forEach((b, i) => { chart.data.datasets[i].data = daily.map(d => d[b] || 0); });
+      chart.update();
+
+      const breakdown = data.behavior_breakdown || {};
+      const total = Math.max(Object.values(breakdown).reduce((a, b) => a + b, 0), 1);
+      const barsEl = document.getElementById("monthly-bars");
+      if (!data.total_detections) {
+        barsEl.innerHTML = '<div class="no-data">No detections in this period</div>';
+      } else {
+        barsEl.innerHTML = BEHAVIORS.map(b => {
+          const count = breakdown[b] || 0;
+          const pct   = (count / total * 100).toFixed(0);
+          return `<div class="bar-row" data-b="${b}">
+            <span class="bar-icon">${ICONS[b]}</span>
+            <span class="bar-label">${LABELS[b]}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span class="bar-pct">${pct}%</span>
+            <span class="bar-cnt">${count}</span>
+          </div>`;
+        }).join("");
+      }
+    } catch (_) {}
+  }
+
+  load();
+</script>
+{% endblock %}

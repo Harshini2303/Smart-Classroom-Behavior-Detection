@@ -1,0 +1,4 @@
+train: C:\Users\Harshini Yelomalai\OneDrive\Desktop\Sem 6\FYP 1\Smart_Classroom-V4\datasets\train\images
+val:   C:\Users\Harshini Yelomalai\OneDrive\Desktop\Sem 6\FYP 1\Smart_Classroom-V4\datasets\valid\images
+nc: 1
+names: ['fighting']

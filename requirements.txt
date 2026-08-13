@@ -1,0 +1,19 @@
+# PyTorch (torch/torchvision/torchaudio) is intentionally NOT listed here.
+# On this dev machine it's the standard CUDA 12.4 build for x86_64 Windows,
+# which will NOT run on a Jetson's ARM64/Tegra GPU. On Jetson, install the
+# NVIDIA-provided Jetson build for your JetPack/CUDA version instead — see
+# https://developer.nvidia.com/embedded/jetson-ai-lab or NVIDIA's PyTorch
+# for Jetson forum thread. Install that FIRST, then this file.
+
+flask==3.0.3
+flask-login==0.6.3
+werkzeug==3.0.4
+python-dotenv==1.0.1
+
+ultralytics==8.4.112
+opencv-python==4.10.0.84
+mediapipe==0.10.14
+numpy==1.26.4
+
+matplotlib==3.10.8
+reportlab==5.0.0

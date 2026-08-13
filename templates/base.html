@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    if (localStorage.getItem('scm-theme') === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="{% block meta_description %}Real-time AI-powered classroom behaviour monitoring dashboard.{% endblock %}">
+  <meta name="theme-color" content="#06090f">
+  <title>{% block title %}Smart Classroom Monitor{% endblock %}</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e40af'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='url(%23g)'/%3E%3Cpath d='M9 21V12l7-4 7 4v9M9 21l3-2 5 2 5-2 1 .5M9 21h14M14 12v9M18 12v9' stroke='%23e2e8f0' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  {% block head_extra %}{% endblock %}
+
+  <style>
+    /* ─── Design tokens ─────────────────────────────── */
+    :root {
+      --bg:    #06090f;
+      --s0:    #090e18;
+      --s1:    #0d1626;
+      --s2:    #111e32;
+      --s3:    #16243c;
+      --b0:    #1c2d44;
+      --b1:    #24385a;
+      --b2:    #2e4a70;
+      --t1:    #e2e8f0;
+      --t2:    #94a3b8;
+      --t3:    #64748b;
+      --acc:   #3b82f6;
+      --acc-d: #1e40af;
+      --c-att: #10b981;
+      --c-phn: #f97316;
+      --c-dis: #eab308;
+      --c-slp: #ef4444;
+      --c-fgt: #dc2626;
+      --shadow-1: 0 1px 2px rgba(0,0,0,.4);
+      --shadow-2: 0 8px 28px rgba(0,0,0,.5);
+      --shadow-3: 0 18px 60px rgba(0,0,0,.6);
+      --glass:      rgba(9,14,24,.85);
+      --chart-grid: rgba(28,45,68,.6);
+    }
+
+    /* ─── Light theme override ───────────────────────── */
+    :root[data-theme="light"] {
+      --bg:    #eef1f7;
+      --s0:    #ffffff;
+      --s1:    #ffffff;
+      --s2:    #f1f4f9;
+      --s3:    #e6eaf1;
+      --b0:    #e2e6ee;
+      --b1:    #cbd2e0;
+      --b2:    #aeb8cc;
+      --t1:    #0f172a;
+      --t2:    #475569;
+      --t3:    #64748b;
+      --acc:   #2563eb;
+      --acc-d: #1e40af;
+      --c-att: #059669;
+      --c-phn: #ea580c;
+      --c-dis: #ca8a04;
+      --c-slp: #dc2626;
+      --c-fgt: #b91c1c;
+      --shadow-1: 0 1px 2px rgba(15,23,42,.06);
+      --shadow-2: 0 8px 28px rgba(15,23,42,.08);
+      --shadow-3: 0 18px 60px rgba(15,23,42,.12);
+      --glass:      rgba(255,255,255,.75);
+      --chart-grid: rgba(148,163,184,.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    ::selection { background: rgba(59,130,246,.35); color: var(--t1); }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 90% 50% at 50% -5%, rgba(59,130,246,.08) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 30% at 100% 100%, rgba(16,185,129,.04) 0%, transparent 60%);
+      color: var(--t1);
+      height: 100vh;
+      display: flex; flex-direction: row;
+      overflow: hidden; font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .main {
+      flex: 1; min-width: 0; height: 100vh;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ─── SIDEBAR ────────────────────────────────────── */
+    .sidebar {
+      width: 218px; flex-shrink: 0;
+      background: var(--s0);
+      border-right: 1px solid var(--b0);
+      display: flex; flex-direction: column;
+      padding: 16px 12px; gap: 2px;
+      overflow-y: auto;
+    }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--b1); border-radius: 2px; }
+
+    .sb-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 20px; }
+    .sb-brand .brand-icon { width: 34px; height: 34px; font-size: 17px; }
+    .sb-brand-name { font-size: 13px; font-weight: 700; color: var(--t1); letter-spacing: -.2px; line-height: 1.25; }
+    .sb-brand-sub  { font-size: 8.5px; font-weight: 500; color: var(--t3); letter-spacing: 1.3px; text-transform: uppercase; margin-top: 3px; }
+
+    .sb-section-label {
+      font-size: 9px; font-weight: 700; color: var(--t3);
+      text-transform: uppercase; letter-spacing: 1.2px;
+      padding: 14px 10px 6px;
+    }
+    .sb-section-label:first-of-type { padding-top: 2px; }
+
+    .sb-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 8px;
+      color: var(--t2); text-decoration: none;
+      font-size: 12.5px; font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .sb-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .sb-link:hover { background: var(--s2); color: var(--t1); }
+    .sb-link.active { background: rgba(59,130,246,.1); color: var(--acc); font-weight: 600; }
+
+    .sb-footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--b0); }
+    .sb-signout:hover { background: rgba(239,68,68,.08); color: #f87171; }
+
+    .theme-toggle-btn {
+      width: 100%; background: none; border: none; cursor: pointer;
+      font-family: inherit;
+    }
+    .theme-toggle-btn .icon-moon { display: none; }
+    .theme-toggle-btn.is-light .icon-sun  { display: none; }
+    .theme-toggle-btn.is-light .icon-moon { display: block; }
+
+    /* ─── HEADER ─────────────────────────────────────── */
+    header {
+      position: relative;
+      height: 60px; background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--b0);
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 0 24px; flex-shrink: 0;
+      z-index: 10;
+    }
+    header::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--acc) 0%, rgba(59,130,246,.35) 45%, transparent 80%);
+    }
+
+    .hdr-left { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--acc-d), var(--acc));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 16px rgba(59,130,246,.3);
+      flex-shrink: 0;
+    }
+    .brand-text { display: flex; flex-direction: column; }
+    .brand-name { font-size: 14px; font-weight: 700; color: var(--t1); letter-spacing: -.2px; line-height: 1; }
+    .brand-sub  { font-size: 9px; font-weight: 500; color: var(--t3); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 3px; }
+
+    .hdr-sep { width: 1px; height: 28px; background: var(--b0); margin: 0 4px; }
+
+    .sys-chip {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 11px;
+      background: rgba(16,185,129,.07);
+      border: 1px solid rgba(16,185,129,.2);
+      border-radius: 5px;
+      font-size: 10.5px; font-weight: 600; letter-spacing: .2px;
+      color: var(--c-att);
+      transition: background .25s, border-color .25s, color .25s;
+    }
+    .sys-chip.loading {
+      color: var(--c-dis);
+      background: rgba(234,179,8,.07);
+      border-color: rgba(234,179,8,.2);
+    }
+    .sys-chip .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: currentColor;
+      animation: slow-blink 2.6s infinite;
+    }
+    @keyframes slow-blink { 0%,90%,100%{opacity:1} 45%{opacity:.2} }
+
+    .hdr-right { display: flex; align-items: center; gap: 20px; }
+
+    .clock-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .clock-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px; font-weight: 600;
+      color: var(--t1); letter-spacing: 2px; line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .clock-date { font-size: 10px; color: var(--t3); letter-spacing: .3px; }
+
+    .live-pill {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 14px 7px 11px;
+      background: rgba(16,185,129,.06);
+      border: 1px solid rgba(16,185,129,.18);
+      border-radius: 99px;
+    }
+    .pulse { position: relative; width: 8px; height: 8px; flex-shrink: 0; }
+    .pulse .core { position: absolute; inset: 0; border-radius: 50%; background: var(--c-att); }
+    .pulse .ring {
+      position: absolute; inset: -5px; border-radius: 50%;
+      border: 1.5px solid var(--c-att);
+      animation: ring-ping 2.4s ease-out infinite; opacity: 0;
+    }
+    @keyframes ring-ping {
+      0%   { transform: scale(.3); opacity: .8; }
+      100% { transform: scale(2.6); opacity: 0; }
+    }
+    .live-text { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; color: var(--c-att); }
+
+    /* ─── CARD ───────────────────────────────────────── */
+    .card {
+      background: var(--s1); border: 1px solid var(--b0);
+      border-radius: 10px; overflow: hidden;
+      transition: border-color .2s;
+      flex-shrink: 0;
+    }
+    .card:hover { border-color: var(--b1); }
+
+    .card-hdr {
+      display: flex; align-items: center; gap: 9px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--b0);
+      background: rgba(0,0,0,.18);
+    }
+    .card-hdr-icon { font-size: 12px; }
+    .card-hdr-title {
+      flex: 1; font-size: 10px; font-weight: 600;
+      color: var(--t2); text-transform: uppercase; letter-spacing: 1.2px;
+    }
+    .badge {
+      font-size: 10px; font-weight: 700;
+      border-radius: 4px; padding: 2px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-blue { color: var(--acc);   background: rgba(59,130,246,.1);  border: 1px solid rgba(59,130,246,.2);  }
+    .badge-red  { color: var(--c-slp); background: rgba(239,68,68,.1);   border: 1px solid rgba(239,68,68,.2);   }
+
+    /* ─── KPI STRIP (used by daily / weekly / monthly) ── */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      gap: 10px; flex-shrink: 0;
+    }
+    .kpi-card {
+      position: relative; overflow: hidden;
+      background: var(--s1); border: 1px solid var(--b0);
+      border-radius: 10px; padding: 12px 14px 11px;
+      display: flex; flex-direction: column; gap: 5px;
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+    .kpi-card:hover { border-color: var(--b1); box-shadow: 0 4px 20px rgba(0,0,0,.3); transform: translateY(-1px); }
+    .kpi-card::after {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+    }
+    .kpi-card[data-k="students"]::after  { background: linear-gradient(90deg,var(--acc),transparent); }
+    .kpi-card[data-k="attention"]::after { background: linear-gradient(90deg,var(--c-att),transparent); }
+    .kpi-card[data-k="alerts"]::after    { background: linear-gradient(90deg,var(--c-slp),transparent); }
+    .kpi-card[data-k="fps"]::after       { background: linear-gradient(90deg,var(--c-dis),transparent); }
+    .kpi-card[data-k="total"]::after     { background: linear-gradient(90deg,var(--acc),transparent); }
+    .kpi-card[data-k="behavior"]::after  { background: linear-gradient(90deg,var(--c-phn),transparent); }
+    .kpi-card[data-k="day"]::after       { background: linear-gradient(90deg,var(--c-dis),transparent); }
+    .kpi-card[data-k="student"]::after   { background: linear-gradient(90deg,var(--c-att),transparent); }
+
+    .kpi-ghost { position: absolute; right: 10px; top: 8px; font-size: 22px; opacity: .12; pointer-events: none; }
+    .kpi-label { font-size: 9.5px; font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: 1px; }
+    .kpi-row   { display: flex; align-items: baseline; gap: 3px; }
+    .kpi-num   {
+      font-size: 28px; font-weight: 700; line-height: 1;
+      color: var(--t1); font-variant-numeric: tabular-nums;
+    }
+    .kpi-unit  { font-size: 14px; font-weight: 400; color: var(--t3); }
+    .kpi-sub   { font-size: 10px; color: var(--t3); }
+
+    /* ─── BEHAVIOR TAG ───────────────────────────────── */
+    .beh-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 5px;
+      font-size: 10px; font-weight: 700; letter-spacing: .2px;
+      text-transform: capitalize;
+    }
+    .beh-tag .pip { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+
+    .beh-tag.attentive   { color: var(--c-att); background: rgba(16,185,129,.09);  border: 1px solid rgba(16,185,129,.2);  }
+    .beh-tag.using_phone { color: var(--c-phn); background: rgba(249,115,22,.09);  border: 1px solid rgba(249,115,22,.2);  }
+    .beh-tag.distracted  { color: var(--c-dis); background: rgba(234,179,8,.09);   border: 1px solid rgba(234,179,8,.2);   }
+    .beh-tag.sleeping    { color: var(--c-slp); background: rgba(239,68,68,.09);   border: 1px solid rgba(239,68,68,.2);   }
+    .beh-tag.fighting    { color: var(--c-fgt); background: rgba(220,38,38,.12);   border: 1px solid rgba(220,38,38,.25);  }
+
+    .no-data { padding: 16px; text-align: center; font-size: 11px; color: var(--t3); font-style: italic; }
+
+    /* ─── BEHAVIOR BARS (used by daily / weekly / monthly) */
+    .bars-body { padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 9px; }
+    .bar-row   { display: flex; align-items: center; gap: 10px; }
+    .bar-icon  { font-size: 13px; width: 18px; text-align: center; flex-shrink: 0; }
+    .bar-label { font-size: 11px; font-weight: 500; color: var(--t2); width: 82px; flex-shrink: 0; }
+    .bar-track {
+      flex: 1; height: 5px;
+      background: var(--s3); border-radius: 3px; overflow: hidden;
+    }
+    .bar-fill  { height: 100%; width: 0%; border-radius: 3px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+    .bar-pct   { width: 36px; text-align: right; font-size: 10px; color: var(--t3); flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+    .bar-cnt   { width: 24px; text-align: right; font-size: 11px; font-weight: 600; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+
+    [data-b="attentive"]   .bar-fill { background: linear-gradient(90deg,#065f46,var(--c-att)); }
+    [data-b="using_phone"] .bar-fill { background: linear-gradient(90deg,#9a3412,var(--c-phn)); }
+    [data-b="distracted"]  .bar-fill { background: linear-gradient(90deg,#854d0e,var(--c-dis)); }
+    [data-b="sleeping"]    .bar-fill { background: linear-gradient(90deg,#991b1b,var(--c-slp)); }
+    [data-b="fighting"]    .bar-fill { background: linear-gradient(90deg,#7f1d1d,var(--c-fgt)); }
+    [data-b="attentive"]   .bar-cnt  { color: var(--c-att); }
+    [data-b="using_phone"] .bar-cnt  { color: var(--c-phn); }
+    [data-b="distracted"]  .bar-cnt  { color: var(--c-dis); }
+    [data-b="sleeping"]    .bar-cnt  { color: var(--c-slp); }
+    [data-b="fighting"]    .bar-cnt  { color: var(--c-fgt); }
+
+    /* ─── CHART CARD (used by daily trend / weekly / monthly) */
+    .chart-body { padding: 10px 14px 12px; height: 165px; position: relative; }
+
+    /* ─── PAGE HEADER (weekly / monthly / about) ────── */
+    .page-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+    }
+    .page-title { font-size: 18px; font-weight: 700; color: var(--t1); letter-spacing: -.2px; }
+    .page-sub   { font-size: 11.5px; color: var(--t3); margin-top: 3px; }
+
+    /* ─── SCROLLABLE PAGE CONTENT (weekly / monthly / about) */
+    .content {
+      flex: 1; overflow-y: auto; min-height: 0;
+      padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb { background: var(--b1); border-radius: 2px; }
+    .content::-webkit-scrollbar-thumb:hover { background: var(--b2); }
+
+    /* ─── LOG TABLE (Today's Log) ───────────────────── */
+    .log-table-wrap { max-height: 280px; overflow-y: auto; }
+    .log-table-wrap::-webkit-scrollbar { width: 4px; }
+    .log-table-wrap::-webkit-scrollbar-track { background: transparent; }
+    .log-table-wrap::-webkit-scrollbar-thumb { background: var(--b1); border-radius: 2px; }
+    .log-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .log-table th {
+      text-align: left; font-size: 9.5px; font-weight: 600; color: var(--t3);
+      text-transform: uppercase; letter-spacing: .8px;
+      padding: 8px 12px; border-bottom: 1px solid var(--b0);
+      position: sticky; top: 0; background: var(--s1);
+    }
+    .log-table td { padding: 7px 12px; border-bottom: 1px solid var(--b0); color: var(--t2); }
+    .log-table tbody tr:hover { background: var(--s2); }
+    .log-table .lt-time { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--t3); white-space: nowrap; }
+    .log-table .lt-conf { font-family: 'JetBrains Mono', monospace; color: var(--t3); }
+
+    /* ─── FOOTER ─────────────────────────────────────── */
+    footer {
+      height: 38px; background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--b0);
+      display: flex; align-items: center; flex-shrink: 0;
+    }
+    .f-seg {
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 20px; height: 100%;
+      border-right: 1px solid var(--b0);
+    }
+    .f-seg:last-child { border-right: none; margin-left: auto; }
+    .f-ico  { font-size: 11px; opacity: .4; }
+    .f-key  { font-size: 10px; color: var(--t3); font-weight: 500; }
+    .f-val  { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--t2); font-variant-numeric: tabular-nums; }
+    .f-conn { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; }
+    .f-conn.ok  { color: var(--c-att); }
+    .f-conn.err { color: var(--c-slp); }
+    .f-cdot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .export-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 13px; border-radius: 5px;
+      background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.2);
+      color: var(--acc); font-size: 10px; font-weight: 600;
+      text-decoration: none; letter-spacing: .3px;
+      transition: background .15s, border-color .15s, transform .15s;
+    }
+    .export-btn:hover { background: rgba(59,130,246,.16); border-color: rgba(59,130,246,.4); transform: translateY(-1px); }
+    .export-btn:active { transform: translateY(0); }
+
+    /* ─── TOAST NOTIFICATIONS ────────────────────────── */
+    #toast-container {
+      position: fixed; top: 16px; right: 16px;
+      z-index: 9999; display: flex; flex-direction: column;
+      gap: 8px; pointer-events: none;
+    }
+    .toast {
+      background: var(--s1); border-radius: 9px;
+      padding: 10px 14px; min-width: 230px; max-width: 280px;
+      box-shadow: var(--shadow-2);
+      display: flex; align-items: center; gap: 11px;
+      pointer-events: auto;
+      animation: toast-in .2s cubic-bezier(.34,1.3,.64,1);
+      position: relative; overflow: hidden;
+    }
+    .toast.out { animation: toast-out .18s ease forwards; }
+    @keyframes toast-in  { from { opacity:0; transform:translateX(24px) scale(.95); } to { opacity:1; transform:translateX(0) scale(1); } }
+    @keyframes toast-out { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(24px); } }
+
+    .toast-icon { font-size: 18px; flex-shrink: 0; }
+    .toast-body { flex: 1; min-width: 0; }
+    .toast-label { font-size: 11px; font-weight: 700; letter-spacing: .3px; }
+    .toast-sub   { font-size: 10px; color: var(--t3); margin-top: 2px; }
+    .toast-close {
+      font-size: 14px; opacity: .4; cursor: pointer; flex-shrink: 0;
+      background: none; border: none; color: var(--t1); padding: 0;
+    }
+    .toast-close:hover { opacity: .8; }
+    .toast-bar {
+      position: absolute; bottom: 0; left: 0; height: 2px; border-radius: 0 0 9px 9px;
+      animation: toast-timer 3.8s linear forwards;
+    }
+    @keyframes toast-timer { from { width:100%; } to { width:0%; } }
+
+    {% block extra_style %}{% endblock %}
+  </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- ─── SIDEBAR ─────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="brand-icon">🎓</div>
+    <div>
+      <div class="sb-brand-name">Smart Classroom</div>
+      <div class="sb-brand-sub">Monitor</div>
+    </div>
+  </div>
+
+  <div class="sb-section-label">Monitor</div>
+  <a class="sb-link{{ ' active' if request.endpoint == 'index' else '' }}" href="{{ url_for('index') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+    <span>Live Feed &amp; Log</span>
+  </a>
+  <a class="sb-link{{ ' active' if request.endpoint == 'weekly' else '' }}" href="{{ url_for('weekly') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span>Weekly Dashboard</span>
+  </a>
+  <a class="sb-link{{ ' active' if request.endpoint == 'monthly' else '' }}" href="{{ url_for('monthly') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Monthly Dashboard</span>
+  </a>
+
+  <div class="sb-section-label">Reports</div>
+  <a class="sb-link" href="{{ url_for('export_report', range='weekly') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>Download Weekly Report</span>
+  </a>
+  <a class="sb-link" href="{{ url_for('export_report', range='monthly') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>Download Monthly Report</span>
+  </a>
+
+  <div class="sb-section-label">System</div>
+  <a class="sb-link{{ ' active' if request.endpoint == 'about' else '' }}" href="{{ url_for('about') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span>About the System</span>
+  </a>
+
+  <div class="sb-footer">
+    <button type="button" class="sb-link theme-toggle-btn" id="theme-toggle" aria-label="Toggle color theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+      <span id="theme-toggle-label">Light Mode</span>
+    </button>
+    <a class="sb-link sb-signout" href="{{ url_for('logout') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Sign out</span>
+    </a>
+  </div>
+</aside>
+
+<!-- ─── MAIN ────────────────────────────────────────────────────── -->
+<div class="main">
+  <header>
+    <div class="hdr-left">
+      <div class="brand-icon">🎓</div>
+      <div class="brand-text">
+        <span class="brand-name">Smart Classroom Monitor</span>
+        <span class="brand-sub">Behavior Detection System</span>
+      </div>
+      <div class="hdr-sep"></div>
+      <div class="sys-chip" id="sys-chip">
+        <span class="dot"></span>
+        <span id="sys-chip-text">Monitoring Active</span>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="clock-wrap">
+        <div class="clock-time" id="clock">--:--:--</div>
+        <div class="clock-date" id="date"></div>
+      </div>
+      <div class="live-pill">
+        <div class="pulse">
+          <span class="core"></span>
+          <span class="ring"></span>
+        </div>
+        <span class="live-text">LIVE</span>
+      </div>
+    </div>
+  </header>
+
+  {% block content %}{% endblock %}
+  {% block footer %}{% endblock %}
+</div>
+
+<script>
+  /* ── Clock (shared across all pages) ── */
+  function tick() {
+    const now = new Date();
+    const clockEl = document.getElementById("clock");
+    const dateEl  = document.getElementById("date");
+    if (clockEl) clockEl.textContent = now.toTimeString().slice(0, 8);
+    if (dateEl)  dateEl.textContent  =
+      now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  tick(); setInterval(tick, 1000);
+
+  function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  /* ── Toast notifications (shared component) ── */
+  function showToast(label, sub, color, icon) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.style.borderLeft  = `3px solid ${color}`;
+    el.style.borderColor = `${color}33`;
+    el.innerHTML = `
+      <span class="toast-icon">${icon}</span>
+      <div class="toast-body">
+        <div class="toast-label" style="color:${color}">${escapeHTML(label)}</div>
+        <div class="toast-sub">${escapeHTML(sub)}</div>
+      </div>
+      <button class="toast-close" aria-label="Dismiss" onclick="dismissToast(this.parentElement)">✕</button>
+      <div class="toast-bar" style="background:${color}"></div>
+    `;
+    document.getElementById("toast-container").appendChild(el);
+    setTimeout(() => dismissToast(el), 4000);
+  }
+  function dismissToast(el) {
+    if (!el || !el.parentElement) return;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 200);
+  }
+
+  /* ── Theme (shared across all pages) ── */
+  function setTheme(theme) {
+    if (theme === "light") document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem("scm-theme", theme);
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "light" ? "#eef1f7" : "#06090f");
+
+    const btn = document.getElementById("theme-toggle");
+    if (btn) btn.classList.toggle("is-light", theme === "light");
+    const label = document.getElementById("theme-toggle-label");
+    if (label) label.textContent = theme === "light" ? "Dark Mode" : "Light Mode";
+
+    window.dispatchEvent(new CustomEvent("scm:theme-change", { detail: { theme } }));
+  }
+
+  (function syncThemeToggleState() {
+    const theme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    const btn = document.getElementById("theme-toggle");
+    if (btn) btn.classList.toggle("is-light", theme === "light");
+    const label = document.getElementById("theme-toggle-label");
+    if (label) label.textContent = theme === "light" ? "Dark Mode" : "Light Mode";
+  })();
+
+  document.getElementById("theme-toggle")?.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    setTheme(current === "light" ? "dark" : "light");
+  });
+
+  /* ── Chart.js theming helpers — pages call these so charts follow the theme ── */
+  function scmChartColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v  = name => cs.getPropertyValue(name).trim();
+    return {
+      text:          v("--t3"),
+      tooltipBg:     v("--s1"),
+      tooltipBorder: v("--b0"),
+      tooltipTitle:  v("--t2"),
+      tooltipBody:   v("--t1"),
+      grid:          v("--chart-grid"),
+      att: v("--c-att"), phn: v("--c-phn"), dis: v("--c-dis"), slp: v("--c-slp"), fgt: v("--c-fgt"),
+    };
+  }
+  function scmHexToRgba(hex, alpha) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+  }
+  window.scmChartColors = scmChartColors;
+  window.scmHexToRgba   = scmHexToRgba;
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

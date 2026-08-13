@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}About — Smart Classroom Monitor{% endblock %}
+{% block meta_description %}About the Smart Classroom Monitor system.{% endblock %}
+
+{% block extra_style %}
+    .about-text { padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: var(--t2); }
+    .tech-list { padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .tech-item { display: flex; align-items: flex-start; gap: 10px; }
+    .tech-icon {
+      width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0;
+      background: var(--s2); border: 1px solid var(--b0);
+      display: flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .tech-name { font-size: 12px; font-weight: 600; color: var(--t1); }
+    .tech-desc { font-size: 11px; color: var(--t3); margin-top: 1px; }
+
+    .legend-list { padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 12px; }
+    .legend-item .beh-tag { flex-shrink: 0; width: 108px; justify-content: center; }
+    .legend-desc { font-size: 11.5px; color: var(--t2); }
+
+    .rw-list { padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .rw-item { font-size: 11.5px; color: var(--t2); line-height: 1.6; }
+    .rw-item b { color: var(--t1); }
+{% endblock %}
+
+{% block content %}
+<div class="content">
+  <div class="page-hdr">
+    <div>
+      <div class="page-title">About the System</div>
+      <div class="page-sub">Smart Classroom Monitor</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-hdr-icon">🎓</span>
+      <span class="card-hdr-title">Overview</span>
+    </div>
+    <div class="about-text">
+      Smart Classroom Monitor is a real-time AI-powered classroom behavior monitoring system.
+      It combines computer-vision object detection and body-pose estimation on a live camera feed
+      to flag student engagement and safety-relevant behaviors — phone use, distraction, sleeping,
+      and fighting — as they happen, and logs every detection for later review.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-hdr-icon">⚙️</span>
+      <span class="card-hdr-title">Technology</span>
+    </div>
+    <div class="tech-list">
+      <div class="tech-item">
+        <div class="tech-icon">🧠</div>
+        <div>
+          <div class="tech-name">YOLO11</div>
+          <div class="tech-desc">Real-time object detection &amp; tracking — locates students, phones, and laptops in each frame, plus a dedicated fine-tuned classifier for fighting.</div>
+        </div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">🧍</div>
+        <div>
+          <div class="tech-name">MediaPipe</div>
+          <div class="tech-desc">Body-pose and face-mesh estimation — drives posture-based sleeping detection and head-yaw-based distraction detection.</div>
+        </div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">🌐</div>
+        <div>
+          <div class="tech-name">Flask + Server-Sent Events</div>
+          <div class="tech-desc">Backend web server streaming the annotated camera feed (MJPEG) and live stats (SSE) to the dashboard in real time.</div>
+        </div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">📈</div>
+        <div>
+          <div class="tech-name">Chart.js</div>
+          <div class="tech-desc">Renders the live behavior trend chart and the weekly/monthly dashboards.</div>
+        </div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">🔐</div>
+        <div>
+          <div class="tech-name">Flask-Login</div>
+          <div class="tech-desc">Session-based authentication protecting the dashboard, video stream, and all API endpoints.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-hdr-icon">🏷️</span>
+      <span class="card-hdr-title">Behavior Legend</span>
+    </div>
+    <div class="legend-list">
+      <div class="legend-item">
+        <span class="beh-tag attentive"><span class="pip"></span>Attentive</span>
+        <span class="legend-desc">Default state — no phone, laptop, distraction, or unusual posture detected.</span>
+      </div>
+      <div class="legend-item">
+        <span class="beh-tag using_phone"><span class="pip"></span>Using Phone</span>
+        <span class="legend-desc">A phone was detected near the student, or their posture matches holding a phone to the ear.</span>
+      </div>
+      <div class="legend-item">
+        <span class="beh-tag distracted"><span class="pip"></span>Distracted</span>
+        <span class="legend-desc">A laptop was detected nearby, or the student's head is turned away for a sustained period.</span>
+      </div>
+      <div class="legend-item">
+        <span class="beh-tag sleeping"><span class="pip"></span>Sleeping</span>
+        <span class="legend-desc">Head posture is slumped below the shoulder line, consistent with resting on the desk.</span>
+      </div>
+      <div class="legend-item">
+        <span class="beh-tag fighting"><span class="pip"></span>Fighting</span>
+        <span class="legend-desc">A dedicated fine-tuned classifier detected physical altercation between two or more students.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-hdr-icon">📄</span>
+      <span class="card-hdr-title">Dashboards &amp; Reports</span>
+    </div>
+    <div class="rw-list">
+      <div class="rw-item"><b>Live Feed &amp; Log</b> shows the camera feed, real-time stats, and today's detections (since local midnight).</div>
+      <div class="rw-item"><b>Weekly Dashboard</b> summarises the last 7 days on a rolling basis, ending now.</div>
+      <div class="rw-item"><b>Monthly Dashboard</b> summarises the last 30 days on a rolling basis, ending now.</div>
+      <div class="rw-item"><b>Download Weekly/Monthly Report</b> exports the raw detection rows for that period as a CSV file.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

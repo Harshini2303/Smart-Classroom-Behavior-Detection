@@ -1,0 +1,660 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Classroom Monitor — Live{% endblock %}
+{% block meta_description %}Real-time AI-powered classroom behaviour monitoring dashboard.{% endblock %}
+
+{% block head_extra %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extra_style %}
+    /* ─── PAGE LAYOUT ────────────────────────────────── */
+    .page {
+      display: flex; flex: 1;
+      gap: 14px; padding: 14px;
+      overflow: hidden; min-height: 0;
+    }
+
+    /* ─── CAMERA COLUMN ──────────────────────────────── */
+    .cam-col { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+
+    .cam-card {
+      position: relative;
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--b1);
+      box-shadow: var(--shadow-3), 0 0 0 1px rgba(59,130,246,.05);
+    }
+    #video-feed {
+      display: block; width: 640px; height: 480px;
+      object-fit: cover; background: #000;
+    }
+
+    .vid-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none;
+    }
+    .vid-live {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(6,9,15,.72); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 99px; padding: 5px 12px;
+      font-size: 10px; font-weight: 700;
+      color: var(--c-att); letter-spacing: 1.5px;
+    }
+    .vid-live .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: slow-blink 1.8s infinite; }
+    .vid-id {
+      background: rgba(6,9,15,.72); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 4px; padding: 4px 10px;
+      font-size: 10px; font-weight: 600; color: var(--t2);
+      letter-spacing: 1px; font-family: 'JetBrains Mono', monospace;
+    }
+
+    .vid-loading {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+      background: linear-gradient(180deg, rgba(6,9,15,.4), rgba(6,9,15,.7));
+      backdrop-filter: blur(2px);
+      color: var(--t2);
+      font-size: 11px; font-weight: 500; letter-spacing: 1.2px;
+      text-transform: uppercase;
+      transition: opacity .3s, visibility .3s;
+    }
+    .vid-loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .vid-loading .spinner {
+      width: 22px; height: 22px;
+      border: 2px solid rgba(59,130,246,.15);
+      border-top-color: var(--acc);
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .cam-meta {
+      background: var(--s1);
+      border: 1px solid var(--b0); border-radius: 8px;
+      padding: 10px 16px;
+      display: flex; gap: 0;
+    }
+    .meta-seg { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .meta-seg + .meta-seg { border-left: 1px solid var(--b0); padding-left: 16px; }
+    .meta-key {
+      font-size: 9px; font-weight: 600; color: var(--t3);
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .meta-val {
+      font-size: 12px; font-weight: 600; color: var(--t2);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .meta-val.ok    { color: var(--c-att); }
+    .meta-val.warn  { color: var(--c-dis); }
+
+    /* ─── RIGHT COLUMN ───────────────────────────────── */
+    .right-col {
+      flex: 1; display: flex; flex-direction: column;
+      gap: 10px; min-width: 0; overflow-y: auto; overflow-x: hidden;
+      padding-right: 2px;
+    }
+    .right-col::-webkit-scrollbar { width: 4px; }
+    .right-col::-webkit-scrollbar-track { background: transparent; }
+    .right-col::-webkit-scrollbar-thumb { background: var(--b1); border-radius: 2px; }
+    .right-col::-webkit-scrollbar-thumb:hover { background: var(--b2); }
+
+    /* ─── STUDENT ROWS ───────────────────────────────── */
+    .stu-list { padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+    .stu-row {
+      display: grid; grid-template-columns: 26px 1fr auto;
+      align-items: center; gap: 10px;
+      padding: 6px 10px; border-radius: 7px;
+      background: var(--s2); border: 1px solid var(--b0);
+      transition: background .15s, border-color .15s;
+    }
+    .stu-row:hover { background: var(--s3); border-color: var(--b1); }
+    .stu-num {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--s3); border: 1px solid var(--b1);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; font-weight: 600; color: var(--t3);
+    }
+    .stu-name { font-size: 12px; font-weight: 500; color: var(--t1); }
+
+    /* ─── ALERT LOG ──────────────────────────────────── */
+    .alert-card { flex: 1; min-height: 120px; display: flex; flex-direction: column; flex-shrink: 0; }
+    #alert-log {
+      flex: 1; overflow-y: auto; max-height: 180px;
+      padding: 5px 10px 8px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    #alert-log::-webkit-scrollbar { width: 3px; }
+    #alert-log::-webkit-scrollbar-track { background: transparent; }
+    #alert-log::-webkit-scrollbar-thumb { background: var(--b1); border-radius: 2px; }
+
+    .a-row {
+      display: grid;
+      grid-template-columns: 38px auto 1fr auto;
+      align-items: center; gap: 10px;
+      padding: 7px 10px;
+      border-radius: 7px; border: 1px solid transparent;
+      border-left-width: 2px;
+      animation: row-in .22s ease;
+    }
+    @keyframes row-in {
+      from { opacity: 0; transform: translateX(-8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .a-row.using_phone { border-color: rgba(249,115,22,.14); border-left-color: var(--c-phn); background: rgba(249,115,22,.05); }
+    .a-row.distracted  { border-color: rgba(234,179,8,.14);  border-left-color: var(--c-dis); background: rgba(234,179,8,.05);  }
+    .a-row.sleeping    { border-color: rgba(239,68,68,.14);  border-left-color: var(--c-slp); background: rgba(239,68,68,.05);  }
+    .a-row.fighting    { border-color: rgba(220,38,38,.22);  border-left-color: var(--c-fgt); background: rgba(220,38,38,.08);  }
+
+    .a-sev {
+      font-size: 9px; font-weight: 700; text-align: center;
+      padding: 2px 5px; border-radius: 3px; letter-spacing: .4px;
+    }
+    .a-sev.high { color: var(--c-slp); background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.2); }
+    .a-sev.med  { color: var(--c-dis); background: rgba(234,179,8,.10); border: 1px solid rgba(234,179,8,.18); }
+
+    .a-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--t3); white-space: nowrap; }
+    .a-name { font-size: 11.5px; font-weight: 600; color: var(--t1); }
+
+    .a-type {
+      justify-self: end;
+      font-size: 9.5px; font-weight: 700; letter-spacing: .4px;
+      padding: 3px 8px; border-radius: 4px;
+    }
+    .a-type.using_phone { color: var(--c-phn); background: rgba(249,115,22,.1); }
+    .a-type.distracted  { color: var(--c-dis); background: rgba(234,179,8,.1); }
+    .a-type.sleeping    { color: var(--c-slp); background: rgba(239,68,68,.1); }
+    .a-type.fighting    { color: var(--c-fgt); background: rgba(220,38,38,.12); }
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <!-- Camera column -->
+  <div class="cam-col">
+    <div class="cam-card">
+      <img id="video-feed" src="/video_feed" alt="Live Feed">
+      <div class="vid-top">
+        <div class="vid-live"><span class="dot"></span> LIVE</div>
+        <div class="vid-id">CAM-01</div>
+      </div>
+      <div class="vid-loading" id="vid-loading">
+        <div class="spinner"></div>
+        <div>Initialising…</div>
+      </div>
+    </div>
+    <div class="cam-meta">
+      <div class="meta-seg">
+        <span class="meta-key">Source</span>
+        <span class="meta-val">CAM-01</span>
+      </div>
+      <div class="meta-seg">
+        <span class="meta-key">Resolution</span>
+        <span class="meta-val" id="meta-res">640 × 480</span>
+      </div>
+      <div class="meta-seg">
+        <span class="meta-key">Stream</span>
+        <span class="meta-val warn" id="meta-stream">● Connecting</span>
+      </div>
+      <div class="meta-seg">
+        <span class="meta-key">Frame Rate</span>
+        <span class="meta-val" id="cam-fps">-- fps</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="right-col">
+
+    <!-- KPI strip -->
+    <div class="kpi-strip">
+      <div class="kpi-card" data-k="students">
+        <span class="kpi-ghost">👥</span>
+        <span class="kpi-label">Students Detected</span>
+        <div class="kpi-row">
+          <span class="kpi-num" id="kpi-students">0</span>
+        </div>
+        <span class="kpi-sub">in frame</span>
+      </div>
+      <div class="kpi-card" data-k="attention">
+        <span class="kpi-ghost">📊</span>
+        <span class="kpi-label">Attention Rate</span>
+        <div class="kpi-row">
+          <span class="kpi-num" id="kpi-att-num">--</span>
+          <span class="kpi-unit">%</span>
+        </div>
+        <span class="kpi-sub">attentive students</span>
+      </div>
+      <div class="kpi-card" data-k="alerts">
+        <span class="kpi-ghost">🔔</span>
+        <span class="kpi-label">Total Alerts</span>
+        <div class="kpi-row">
+          <span class="kpi-num" id="kpi-alerts">0</span>
+        </div>
+        <span class="kpi-sub">this session</span>
+      </div>
+      <div class="kpi-card" data-k="fps">
+        <span class="kpi-ghost">⚡</span>
+        <span class="kpi-label">Frame Rate</span>
+        <div class="kpi-row">
+          <span class="kpi-num" id="kpi-fps">--</span>
+          <span class="kpi-unit">fps</span>
+        </div>
+        <span class="kpi-sub">processing speed</span>
+      </div>
+    </div>
+
+    <!-- Student Status -->
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">👥</span>
+        <span class="card-hdr-title">Student Status</span>
+        <span class="badge badge-blue" id="student-count">0</span>
+      </div>
+      <div id="student-status">
+        <div class="no-data">No students detected</div>
+      </div>
+    </div>
+
+    <!-- Behavior Analytics -->
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">📊</span>
+        <span class="card-hdr-title">Behavior Analytics</span>
+      </div>
+      <div class="bars-body">
+        <div class="bar-row" data-b="attentive">
+          <span class="bar-icon">📚</span>
+          <span class="bar-label">Attentive</span>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="bar-pct">0%</span>
+          <span class="bar-cnt">0</span>
+        </div>
+        <div class="bar-row" data-b="using_phone">
+          <span class="bar-icon">📱</span>
+          <span class="bar-label">Using Phone</span>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="bar-pct">0%</span>
+          <span class="bar-cnt">0</span>
+        </div>
+        <div class="bar-row" data-b="distracted">
+          <span class="bar-icon">👀</span>
+          <span class="bar-label">Distracted</span>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="bar-pct">0%</span>
+          <span class="bar-cnt">0</span>
+        </div>
+        <div class="bar-row" data-b="sleeping">
+          <span class="bar-icon">😴</span>
+          <span class="bar-label">Sleeping</span>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="bar-pct">0%</span>
+          <span class="bar-cnt">0</span>
+        </div>
+        <div class="bar-row" data-b="fighting">
+          <span class="bar-icon">⚡</span>
+          <span class="bar-label">Fighting</span>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="bar-pct">0%</span>
+          <span class="bar-cnt">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Behavior Trend Chart -->
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">📈</span>
+        <span class="card-hdr-title">Behavior Trend</span>
+        <span style="font-size:9px;color:var(--t3);font-weight:500;">updates every 5 s</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="trend-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Alert Log -->
+    <div class="card alert-card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">🔔</span>
+        <span class="card-hdr-title">Alert Log</span>
+        <span class="badge badge-red" id="alert-badge">0</span>
+      </div>
+      <div id="alert-log">
+        <div class="no-data">No alerts this session</div>
+      </div>
+    </div>
+
+    <!-- Today's Log -->
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">📋</span>
+        <span class="card-hdr-title">Today's Log</span>
+        <span class="badge badge-blue" id="log-count">0</span>
+      </div>
+      <div class="log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr><th>Time</th><th>Student</th><th>Behavior</th><th>Conf.</th></tr>
+          </thead>
+          <tbody id="log-table-body">
+            <tr><td colspan="4" class="no-data">No detections logged today</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<footer>
+  <div class="f-seg">
+    <span class="f-ico">⏱</span>
+    <span class="f-key">Session</span>
+    <span class="f-val" id="f-session">00:00</span>
+  </div>
+  <div class="f-seg">
+    <span class="f-ico">🔔</span>
+    <span class="f-key">Alerts</span>
+    <span class="f-val" id="f-alerts">0</span>
+  </div>
+  <div class="f-seg">
+    <span class="f-ico">📊</span>
+    <span class="f-key">Attention</span>
+    <span class="f-val" id="f-att">--%</span>
+  </div>
+  <div class="f-seg">
+    <a href="/api/export-csv" class="export-btn">⬇ Export CSV</a>
+  </div>
+  <div class="f-seg">
+    <div class="f-conn ok" id="f-conn">
+      <span class="f-cdot"></span>
+      <span>Connected</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* ── Lookups ── */
+  const LABELS = {
+    attentive:   "Attentive",
+    using_phone: "Using Phone",
+    distracted:  "Distracted",
+    sleeping:    "Sleeping",
+    fighting:    "Fighting",
+  };
+  const SEV = {
+    fighting: "high", sleeping: "high",
+    using_phone: "med", distracted: "med",
+  };
+  const TOAST_ICONS  = { using_phone:"📱", distracted:"👀", sleeping:"😴", fighting:"⚡" };
+  const TOAST_COLORS = { using_phone:"#f97316", distracted:"#eab308", sleeping:"#ef4444", fighting:"#dc2626" };
+
+  function fmtElapsed(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
+
+  function notifyAlert(student, behavior) {
+    const color = TOAST_COLORS[behavior] || "#3b82f6";
+    const icon  = TOAST_ICONS[behavior]  || "🔔";
+    const label = (LABELS[behavior] || behavior.replace(/_/g, " ")).toUpperCase();
+    showToast(label, student, color, icon);
+  }
+
+  /* ── Behavior Trend Chart ── */
+  const trendCtx = document.getElementById("trend-chart").getContext("2d");
+  Chart.defaults.font.family = "'Inter', sans-serif";
+
+  const trendChart = new Chart(trendCtx, {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: [
+        { label: "Attentive",  data: [], tension: 0.4, pointRadius: 2, borderWidth: 1.5 },
+        { label: "Phone",      data: [], tension: 0.4, pointRadius: 2, borderWidth: 1.5 },
+        { label: "Distracted", data: [], tension: 0.4, pointRadius: 2, borderWidth: 1.5 },
+        { label: "Sleeping",   data: [], tension: 0.4, pointRadius: 2, borderWidth: 1.5 },
+        { label: "Fighting",   data: [], tension: 0.4, pointRadius: 2, borderWidth: 1.5 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 400 },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { font: { size: 10 }, boxWidth: 10, padding: 10, usePointStyle: true },
+        },
+        tooltip: {
+          borderWidth: 1,
+          titleFont: { size: 10 },
+          bodyFont: { size: 11 },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { font: { size: 9 }, maxTicksLimit: 6 },
+          grid:  {},
+        },
+        y: {
+          ticks: { font: { size: 9 }, stepSize: 1, precision: 0 },
+          grid:  {},
+          min: 0,
+        },
+      },
+    },
+  });
+
+  function applyTrendChartColors() {
+    const c = scmChartColors();
+    Chart.defaults.color = c.text;
+
+    const behColors  = [c.att, c.phn, c.dis, c.slp, c.fgt];
+    const fillAlphas = [.08, .06, .06, .06, .06];
+    trendChart.data.datasets.forEach((ds, i) => {
+      ds.borderColor     = behColors[i];
+      ds.backgroundColor = scmHexToRgba(behColors[i], fillAlphas[i]);
+    });
+
+    const o = trendChart.options;
+    o.plugins.legend.labels.color     = c.text;
+    o.plugins.tooltip.backgroundColor = c.tooltipBg;
+    o.plugins.tooltip.borderColor     = c.tooltipBorder;
+    o.plugins.tooltip.titleColor      = c.tooltipTitle;
+    o.plugins.tooltip.bodyColor       = c.tooltipBody;
+    o.scales.x.ticks.color = c.text;
+    o.scales.x.grid.color  = c.grid;
+    o.scales.y.ticks.color = c.text;
+    o.scales.y.grid.color  = c.grid;
+
+    trendChart.update();
+  }
+  applyTrendChartColors();
+  window.addEventListener("scm:theme-change", applyTrendChartColors);
+
+  async function updateTrendChart() {
+    try {
+      const res  = await fetch("/api/behavior-history");
+      const data = await res.json();
+      if (!data.history || data.history.length === 0) return;
+
+      trendChart.data.labels           = data.history.map(s => s.t);
+      trendChart.data.datasets[0].data = data.history.map(s => s.attentive   || 0);
+      trendChart.data.datasets[1].data = data.history.map(s => s.using_phone || 0);
+      trendChart.data.datasets[2].data = data.history.map(s => s.distracted  || 0);
+      trendChart.data.datasets[3].data = data.history.map(s => s.sleeping    || 0);
+      trendChart.data.datasets[4].data = data.history.map(s => s.fighting    || 0);
+      trendChart.update("none");
+    } catch (_) {}
+  }
+
+  updateTrendChart();
+  setInterval(updateTrendChart, 5000);
+
+  /* ── Today's Log table ── */
+  async function updateLogTable() {
+    try {
+      const res  = await fetch("/api/detections?range=today");
+      const data = await res.json();
+      const rows = data.rows || [];
+      document.getElementById("log-count").textContent = rows.length;
+      const body = document.getElementById("log-table-body");
+      if (rows.length === 0) {
+        body.innerHTML = '<tr><td colspan="4" class="no-data">No detections logged today</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(r => {
+        const timePart = (r.time || "").split(" ")[1] || r.time || "";
+        return `<tr>
+          <td class="lt-time">${escapeHTML(timePart)}</td>
+          <td>${escapeHTML(r.student_id)}</td>
+          <td><span class="beh-tag ${r.behavior}"><span class="pip"></span>${escapeHTML(LABELS[r.behavior] || r.behavior)}</span></td>
+          <td class="lt-conf">${escapeHTML(r.confidence)}</td>
+        </tr>`;
+      }).join("");
+    } catch (_) {}
+  }
+
+  updateLogTable();
+  setInterval(updateLogTable, 10000);
+
+  /* ── SSE ── */
+  let lastAlertCount = 0;
+  let modelReady     = false;
+
+  // Hide the loading overlay after the first image loads.
+  const vidFeed    = document.getElementById("video-feed");
+  const vidLoading = document.getElementById("vid-loading");
+  vidFeed.addEventListener("load",  () => vidLoading.classList.add("hidden"));
+  vidFeed.addEventListener("error", () => {
+    vidLoading.querySelector("div:last-child").textContent = "Stream unavailable";
+  });
+  setTimeout(() => vidLoading.classList.add("hidden"), 6000); // safety fallback
+
+  const es = new EventSource("/stats_stream");
+  es.onopen  = () => setConn(true);
+  es.onerror = () => setConn(false);
+
+  es.onmessage = function(e) {
+    const d = JSON.parse(e.data);
+    setConn(true);
+    renderSystemChip(d);
+    renderKPIs(d);
+    renderStudents(d.student_status);
+    renderBars(d.behavior_count);
+    renderAlerts(d.alerts, d.total_alerts);
+    document.getElementById("f-session").textContent = fmtElapsed(d.session_elapsed);
+    document.getElementById("f-alerts").textContent  = d.total_alerts;
+    document.getElementById("cam-fps").textContent   = d.fps + " fps";
+  };
+
+  function setConn(ok) {
+    const el = document.getElementById("f-conn");
+    el.className = "f-conn " + (ok ? "ok" : "err");
+    el.querySelector("span:last-child").textContent = ok ? "Connected" : "Reconnecting…";
+    const stream = document.getElementById("meta-stream");
+    if (stream) {
+      stream.textContent = ok ? "● Active" : "● Reconnecting";
+      stream.className   = "meta-val " + (ok ? "ok" : "warn");
+    }
+  }
+
+  function renderSystemChip(d) {
+    const ready = !!d.model_loaded;
+    if (ready === modelReady) return;
+    modelReady = ready;
+    const chip = document.getElementById("sys-chip");
+    const txt  = document.getElementById("sys-chip-text");
+    if (ready) {
+      chip.classList.remove("loading");
+      txt.textContent  = "Monitoring Active";
+    } else {
+      chip.classList.add("loading");
+      txt.textContent  = "Loading models…";
+    }
+  }
+
+  function renderKPIs(d) {
+    const counts  = d.behavior_count || {};
+    const total   = Object.values(counts).reduce((a, b) => a + b, 0);
+    const attRate = total > 0 ? Math.round((counts.attentive || 0) / total * 100) : null;
+
+    document.getElementById("kpi-students").textContent = (d.student_status || []).length;
+    document.getElementById("kpi-att-num").textContent  = attRate !== null ? attRate : "--";
+    document.getElementById("kpi-alerts").textContent   = d.total_alerts || 0;
+    document.getElementById("kpi-fps").textContent      = d.fps || "--";
+    document.getElementById("f-att").textContent        = attRate !== null ? attRate + "%" : "--%";
+  }
+
+  function renderStudents(students) {
+    document.getElementById("student-count").textContent = students ? students.length : 0;
+    const el = document.getElementById("student-status");
+    if (!students || students.length === 0) {
+      el.innerHTML = '<div class="no-data">No students detected</div>';
+      return;
+    }
+    el.innerHTML = `<div class="stu-list">${students.map((s, i) => `
+      <div class="stu-row">
+        <div class="stu-num">${String(i + 1).padStart(2, "0")}</div>
+        <span class="stu-name">${escapeHTML(s.label)}</span>
+        <span class="beh-tag ${s.behavior}">
+          <span class="pip"></span>${escapeHTML(LABELS[s.behavior] || s.behavior)}
+        </span>
+      </div>`).join("")}</div>`;
+  }
+
+  function renderBars(counts) {
+    const total = Math.max(Object.values(counts).reduce((a, b) => a + b, 0), 1);
+    document.querySelectorAll(".bar-row").forEach(row => {
+      const b     = row.dataset.b;
+      const count = counts[b] || 0;
+      const pct   = (count / total * 100).toFixed(0);
+      row.querySelector(".bar-fill").style.width = pct + "%";
+      row.querySelector(".bar-pct").textContent  = pct + "%";
+      row.querySelector(".bar-cnt").textContent  = count;
+    });
+  }
+
+  function renderAlerts(alerts, total) {
+    document.getElementById("alert-badge").textContent = total || 0;
+    const el = document.getElementById("alert-log");
+
+    if (!alerts || alerts.length === 0) {
+      if (lastAlertCount !== 0) {
+        lastAlertCount = 0;
+        el.innerHTML = '<div class="no-data">No alerts this session</div>';
+      }
+      return;
+    }
+
+    if (alerts.length > lastAlertCount) {
+      alerts.slice(lastAlertCount).forEach(a => notifyAlert(a.student, a.behavior));
+    }
+
+    if (alerts.length === lastAlertCount) return;
+    lastAlertCount = alerts.length;
+
+    el.innerHTML = [...alerts].reverse().map(a => {
+      const sev = SEV[a.behavior] || "med";
+      return `<div class="a-row ${a.behavior}">
+        <span class="a-sev ${sev}">${sev.toUpperCase()}</span>
+        <span class="a-time">${escapeHTML(a.time)}</span>
+        <span class="a-name">${escapeHTML(a.student)}</span>
+        <span class="a-type ${a.behavior}">${escapeHTML(a.behavior.replace(/_/g, " ").toUpperCase())}</span>
+      </div>`;
+    }).join("");
+  }
+</script>
+{% endblock %}

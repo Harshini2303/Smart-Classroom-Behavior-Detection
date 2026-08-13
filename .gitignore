@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pt
+detection_log.csv
+datasets/
+*.log
