@@ -22,7 +22,7 @@
       position: relative;
       border-radius: 12px; overflow: hidden;
       border: 1px solid var(--b1);
-      box-shadow: var(--shadow-3), 0 0 0 1px rgba(59,130,246,.05);
+      box-shadow: var(--shadow-3), 0 0 0 1px rgba(56,189,248,.06);
     }
     #video-feed {
       display: block; width: 640px; height: 480px;
@@ -67,7 +67,7 @@
     .vid-loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .vid-loading .spinner {
       width: 22px; height: 22px;
-      border: 2px solid rgba(59,130,246,.15);
+      border: 2px solid rgba(56,189,248,.18);
       border-top-color: var(--acc);
       border-radius: 50%;
       animation: spin .9s linear infinite;
@@ -76,7 +76,7 @@
 
     .cam-meta {
       background: var(--s1);
-      border: 1px solid var(--b0); border-radius: 8px;
+      border: 1px solid var(--b0); border-radius: 12px;
       padding: 10px 16px;
       display: flex; gap: 0;
     }
@@ -109,17 +109,17 @@
     .stu-row {
       display: grid; grid-template-columns: 26px 1fr auto;
       align-items: center; gap: 10px;
-      padding: 6px 10px; border-radius: 7px;
+      padding: 6px 10px; border-radius: 10px;
       background: var(--s2); border: 1px solid var(--b0);
       transition: background .15s, border-color .15s;
     }
     .stu-row:hover { background: var(--s3); border-color: var(--b1); }
     .stu-num {
-      width: 24px; height: 24px; border-radius: 6px;
-      background: var(--s3); border: 1px solid var(--b1);
+      width: 24px; height: 24px; border-radius: 99px;
+      background: var(--s3); border: 1px solid var(--acc);
       display: flex; align-items: center; justify-content: center;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 10px; font-weight: 600; color: var(--t3);
+      font-size: 10px; font-weight: 700; color: var(--acc);
     }
     .stu-name { font-size: 12px; font-weight: 500; color: var(--t1); }
 
@@ -147,14 +147,14 @@
       from { opacity: 0; transform: translateX(-8px); }
       to   { opacity: 1; transform: translateX(0); }
     }
-    .a-row.using_phone { border-color: rgba(249,115,22,.14); border-left-color: var(--c-phn); background: rgba(249,115,22,.05); }
+    .a-row.using_phone { border-color: rgba(251,146,60,.16); border-left-color: var(--c-phn); background: rgba(251,146,60,.06); }
     .a-row.distracted  { border-color: rgba(234,179,8,.14);  border-left-color: var(--c-dis); background: rgba(234,179,8,.05);  }
     .a-row.sleeping    { border-color: rgba(239,68,68,.14);  border-left-color: var(--c-slp); background: rgba(239,68,68,.05);  }
     .a-row.fighting    { border-color: rgba(220,38,38,.22);  border-left-color: var(--c-fgt); background: rgba(220,38,38,.08);  }
 
     .a-sev {
       font-size: 9px; font-weight: 700; text-align: center;
-      padding: 2px 5px; border-radius: 3px; letter-spacing: .4px;
+      padding: 2px 6px; border-radius: 99px; letter-spacing: .4px;
     }
     .a-sev.high { color: var(--c-slp); background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.2); }
     .a-sev.med  { color: var(--c-dis); background: rgba(234,179,8,.10); border: 1px solid rgba(234,179,8,.18); }
@@ -165,12 +165,72 @@
     .a-type {
       justify-self: end;
       font-size: 9.5px; font-weight: 700; letter-spacing: .4px;
-      padding: 3px 8px; border-radius: 4px;
+      padding: 3px 9px; border-radius: 99px;
     }
-    .a-type.using_phone { color: var(--c-phn); background: rgba(249,115,22,.1); }
+    .a-type.using_phone { color: var(--c-phn); background: rgba(251,146,60,.12); }
     .a-type.distracted  { color: var(--c-dis); background: rgba(234,179,8,.1); }
     .a-type.sleeping    { color: var(--c-slp); background: rgba(239,68,68,.1); }
     .a-type.fighting    { color: var(--c-fgt); background: rgba(220,38,38,.12); }
+
+    /* ─── INCIDENT SNAPSHOT GALLERY ──────────────────── */
+    .snap-gallery {
+      display: flex; gap: 9px; padding: 10px 14px 12px;
+      overflow-x: auto; overflow-y: hidden;
+    }
+    .snap-gallery::-webkit-scrollbar { height: 4px; }
+    .snap-gallery::-webkit-scrollbar-track { background: transparent; }
+    .snap-gallery::-webkit-scrollbar-thumb { background: var(--b1); border-radius: 2px; }
+    .snap-gallery .no-data { flex: 1; }
+
+    .snap-tile {
+      position: relative; flex-shrink: 0;
+      width: 128px; cursor: pointer;
+      border-radius: 9px; overflow: hidden;
+      background: var(--s2); border: 1px solid var(--b0);
+      transition: border-color .15s, transform .15s;
+      animation: row-in .22s ease;
+    }
+    .snap-tile:hover { border-color: var(--b2); transform: translateY(-2px); }
+    .snap-tile img {
+      display: block; width: 128px; height: 84px;
+      object-fit: cover; background: #000;
+    }
+    .snap-sev-bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .snap-tile[data-b="using_phone"] .snap-sev-bar { background: var(--c-phn); }
+    .snap-tile[data-b="distracted"]  .snap-sev-bar { background: var(--c-dis); }
+    .snap-tile[data-b="sleeping"]    .snap-sev-bar { background: var(--c-slp); }
+    .snap-tile[data-b="fighting"]    .snap-sev-bar { background: var(--c-fgt); }
+    .snap-meta { padding: 5px 7px 6px; display: flex; flex-direction: column; gap: 2px; }
+    .snap-time { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--t3); }
+    .snap-label { font-size: 10px; font-weight: 600; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ─── LIGHTBOX ────────────────────────────────────── */
+    #lightbox {
+      position: fixed; inset: 0; z-index: 9998;
+      background: rgba(6,9,15,.86); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 40px; cursor: zoom-out;
+      animation: lightbox-in .15s ease;
+    }
+    #lightbox.open { display: flex; }
+    @keyframes lightbox-in { from { opacity: 0; } to { opacity: 1; } }
+    #lightbox img {
+      max-width: min(90vw, 900px); max-height: 85vh;
+      border-radius: 10px; box-shadow: var(--shadow-3);
+      border: 1px solid var(--b1);
+    }
+    #lightbox-cap {
+      position: absolute; bottom: 28px; left: 0; right: 0;
+      text-align: center; font-size: 12px; font-weight: 600;
+      color: var(--t1); letter-spacing: .3px;
+    }
+    #lightbox-close {
+      position: absolute; top: 20px; right: 26px;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--s1); border: 1px solid var(--b1);
+      color: var(--t1); font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
 {% endblock %}
 
 {% block content %}
@@ -307,6 +367,18 @@
       </div>
     </div>
 
+    <!-- Incident Snapshots -->
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">🖼️</span>
+        <span class="card-hdr-title">Incident Snapshots</span>
+        <span class="badge badge-red" id="snap-badge">0</span>
+      </div>
+      <div class="snap-gallery" id="snap-gallery">
+        <div class="no-data">No incidents captured yet</div>
+      </div>
+    </div>
+
     <!-- Behavior Trend Chart -->
     <div class="card">
       <div class="card-hdr">
@@ -351,6 +423,13 @@
     </div>
 
   </div>
+</div>
+
+<!-- Lightbox for incident snapshots -->
+<div id="lightbox">
+  <button id="lightbox-close" aria-label="Close">✕</button>
+  <img id="lightbox-img" src="" alt="Incident snapshot">
+  <div id="lightbox-cap"></div>
 </div>
 {% endblock %}
 
@@ -398,7 +477,7 @@
     using_phone: "med", distracted: "med",
   };
   const TOAST_ICONS  = { using_phone:"📱", distracted:"👀", sleeping:"😴", fighting:"⚡" };
-  const TOAST_COLORS = { using_phone:"#f97316", distracted:"#eab308", sleeping:"#ef4444", fighting:"#dc2626" };
+  const TOAST_COLORS = { using_phone:"#fb923c", distracted:"#eab308", sleeping:"#f43f5e", fighting:"#e11d48" };
 
   function fmtElapsed(s) {
     const m = Math.floor(s / 60), sec = s % 60;
@@ -406,7 +485,7 @@
   }
 
   function notifyAlert(student, behavior) {
-    const color = TOAST_COLORS[behavior] || "#3b82f6";
+    const color = TOAST_COLORS[behavior] || "#38bdf8";
     const icon  = TOAST_ICONS[behavior]  || "🔔";
     const label = (LABELS[behavior] || behavior.replace(/_/g, " ")).toUpperCase();
     showToast(label, student, color, icon);
@@ -555,6 +634,7 @@
     renderStudents(d.student_status);
     renderBars(d.behavior_count);
     renderAlerts(d.alerts, d.total_alerts);
+    renderSnapshots(d.alerts);
     document.getElementById("f-session").textContent = fmtElapsed(d.session_elapsed);
     document.getElementById("f-alerts").textContent  = d.total_alerts;
     document.getElementById("cam-fps").textContent   = d.fps + " fps";
@@ -656,5 +736,52 @@
       </div>`;
     }).join("");
   }
+
+  /* ── Incident snapshot gallery + lightbox ── */
+  let lastSnapCount = 0;
+
+  function renderSnapshots(alerts) {
+    const withSnap = (alerts || []).filter(a => a.snapshot);
+    document.getElementById("snap-badge").textContent = withSnap.length;
+    if (withSnap.length === lastSnapCount) return;
+    lastSnapCount = withSnap.length;
+
+    const el = document.getElementById("snap-gallery");
+    if (withSnap.length === 0) {
+      el.innerHTML = '<div class="no-data">No incidents captured yet</div>';
+      return;
+    }
+
+    el.innerHTML = [...withSnap].reverse().map(a => {
+      const label = (LABELS[a.behavior] || a.behavior.replace(/_/g, " "));
+      return `<div class="snap-tile" data-b="${a.behavior}"
+                   data-src="/alert_snapshot/${encodeURIComponent(a.snapshot)}"
+                   data-cap="${escapeHTML(label)} — ${escapeHTML(a.student)} — ${escapeHTML(a.time)}">
+        <span class="snap-sev-bar"></span>
+        <img src="/alert_snapshot/${encodeURIComponent(a.snapshot)}" alt="${escapeHTML(label)} snapshot" loading="lazy">
+        <div class="snap-meta">
+          <span class="snap-time">${escapeHTML(a.time)}</span>
+          <span class="snap-label">${escapeHTML(a.student)} · ${escapeHTML(label)}</span>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  const lightbox    = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxCap = document.getElementById("lightbox-cap");
+
+  document.getElementById("snap-gallery").addEventListener("click", (e) => {
+    const tile = e.target.closest(".snap-tile");
+    if (!tile) return;
+    lightboxImg.src = tile.dataset.src;
+    lightboxCap.textContent = tile.dataset.cap;
+    lightbox.classList.add("open");
+  });
+
+  function closeLightbox() { lightbox.classList.remove("open"); lightboxImg.src = ""; }
+  lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+  document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
 </script>
 {% endblock %}

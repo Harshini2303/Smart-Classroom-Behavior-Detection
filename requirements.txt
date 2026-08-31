@@ -9,11 +9,20 @@ flask==3.0.3
 flask-login==0.6.3
 werkzeug==3.0.4
 python-dotenv==1.0.1
+requests==2.31.0  # n8n + Activepieces webhook alerts (utils/webhook_notify.py, utils/activepieces_notify.py)
 
 ultralytics==8.4.112
 opencv-python==4.10.0.84
 mediapipe==0.10.14
 numpy==1.26.4
+lapx==0.9.4  # provides the 'lap' module ultralytics' tracker imports at runtime
+
+# Needed only to (re-)export yolo11s.pt / fighting_model_yolo11n.pt to
+# TensorRT .engine files (see detection/engine.py's _load_model) — not
+# required at normal runtime, when a prebuilt .engine already exists.
+# TensorRT itself ships with JetPack and isn't pip-installed here.
+onnx==1.22.0
+onnxslim==0.1.95
 
 matplotlib==3.10.8
 reportlab==5.0.0

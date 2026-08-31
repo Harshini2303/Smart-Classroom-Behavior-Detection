@@ -4,5 +4,6 @@ __pycache__/
 *.pyo
 *.pt
 detection_log.csv
+data/alert_snapshots/
 datasets/
 *.log

@@ -24,6 +24,7 @@ def init_csv() -> None:
     if os.path.exists(CSV_FILE):
         return
     try:
+        os.makedirs(os.path.dirname(CSV_FILE) or ".", exist_ok=True)
         with open(CSV_FILE, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(
                 ["timestamp", "behavior", "confidence", "student_id"]

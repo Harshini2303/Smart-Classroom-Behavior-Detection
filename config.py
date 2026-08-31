@@ -7,7 +7,7 @@ All values can be overridden via environment variables or a local .env file.
 Categories:
     • Camera & detection thresholds
     • Alert behaviour triggers and cooldowns
-    • Telegram notification credentials
+    • n8n webhook URL for external automation
     • Logging
 """
 
@@ -25,7 +25,7 @@ except ImportError:
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
-LOG_FILE  = os.getenv("LOG_FILE", "smart_classroom.log")
+LOG_FILE  = os.getenv("LOG_FILE", "logs/smart_classroom.log")
 
 _logger_initialised = False
 
@@ -54,6 +54,7 @@ def setup_logging() -> None:
     root.addHandler(stdout)
 
     try:
+        os.makedirs(os.path.dirname(LOG_FILE) or ".", exist_ok=True)
         fileh = RotatingFileHandler(LOG_FILE, maxBytes=2_000_000, backupCount=3, encoding="utf-8")
         fileh.setFormatter(formatter)
         root.addHandler(fileh)
@@ -91,14 +92,13 @@ ALERT_LOG_COOLDOWN_SECONDS = int(os.getenv("ALERT_LOG_COOLDOWN_SECONDS", 5))
 MIN_PERSON_BOX_HEIGHT = int(os.getenv("MIN_PERSON_BOX_HEIGHT", 80))
 
 # Per-class confidence floor, overriding the general CONFIDENCE_THRESHOLD.
-# Phones are small/easily angled/partially occluded by the hand — YOLO's
-# confidence on a genuine detection is often only 0.35-0.5, so a threshold
-# at or above the general "person" bar was silently dropping real phone-use
-# frames. Kept low and left to BEHAVIOR_SMOOTHING_FRAMES below to filter
-# out the resulting noise. Laptops are larger/easier, so stay stricter.
+# Laptops are large/easy to detect reliably even at a stricter threshold.
+# (Phone-use detection no longer goes through this generic object model's
+# COCO "cell phone" class — it was too imprecise, needing conf as low as
+# 0.35 to catch anything. See PHONE_MODEL_CONF_THRESHOLD below, which
+# drives a dedicated phone-use detector instead.)
 OBJECT_CONF_OVERRIDES = {
-    "cell phone": float(os.getenv("PHONE_CONF_THRESHOLD", 0.35)),
-    "laptop":     float(os.getenv("LAPTOP_CONF_THRESHOLD", 0.55)),
+    "laptop": float(os.getenv("LAPTOP_CONF_THRESHOLD", 0.55)),
 }
 
 # Max pixel distance (on a FRAME_WIDTH x FRAME_HEIGHT frame) between a
@@ -109,12 +109,12 @@ OBJECT_ASSOC_MAX_DIST = int(os.getenv("OBJECT_ASSOC_MAX_DIST", 260))
 
 # The wrist-near-ear pose ("on a call") is trusted as "using_phone" via
 # EITHER of two paths:
-#   1. Fast path — the object detector also saw an actual cell phone for
-#      that student within this many seconds.
+#   1. Fast path — the phone-use detector also saw a phone for that
+#      student within this many seconds.
 #   2. Sustained path — see PHONE_TO_EAR_SUSTAIN_FRAMES below.
-# The object detector frequently never sees the phone at all in this pose
-# (occluded by hand/head), so path 1 alone under-detects real calls —
-# path 2 exists specifically to catch those.
+# The phone-use detector frequently never sees the phone at all in this
+# pose (occluded by hand/head), so path 1 alone under-detects real calls
+# — path 2 exists specifically to catch those.
 PHONE_CORROBORATION_WINDOW_SECONDS = float(os.getenv("PHONE_CORROBORATION_WINDOW_SECONDS", 6))
 
 # Consecutive processed frames the wrist-near-ear pose must hold, on its
@@ -126,11 +126,24 @@ PHONE_CORROBORATION_WINDOW_SECONDS = float(os.getenv("PHONE_CORROBORATION_WINDOW
 # ~4s, long enough that a quick touch won't cross it.
 PHONE_TO_EAR_SUSTAIN_FRAMES = int(os.getenv("PHONE_TO_EAR_SUSTAIN_FRAMES", 20))
 
-# Confidence required from the fighting classifier. Matches the threshold
-# the model was actually evaluated at (see model_comparison_results/) —
-# the previous hardcoded 0.90 was stricter than the benchmark, silently
-# cutting recall below the measured 56.25%.
-FIGHT_CONF_THRESHOLD = float(os.getenv("FIGHT_CONF_THRESHOLD", 0.80))
+# Confidence required from the fighting classifier. The model was
+# retrained on a much larger dataset (datasets/fighting/, 5,123 train
+# images vs. the original 258 - see scripts/train_fighting_yolo11.py)
+# specifically to fix low recall (was 56.25% at conf=0.80 on the
+# original small dataset). Measured on a held-out 468-image test set
+# (scripts/test_fighting_model.py): conf=0.4 roughly matches the
+# original model's precision (~90%) while lifting recall to 64.7% -
+# going lower (0.3) trades more precision for still more recall (71.0%)
+# if missed fights are judged worse than extra false alerts.
+FIGHT_CONF_THRESHOLD = float(os.getenv("FIGHT_CONF_THRESHOLD", 0.40))
+
+# Confidence required from the dedicated phone-use classifier
+# (models/phone_model_yolo11n.pt). Measured on a held-out 311-image test
+# set (scripts/test_phone_model.py): precision holds at ~99% down to
+# conf=0.5, while recall craters from 88% (@0.5) to 60% (@0.6) to 40%
+# (@0.7) — true detections cluster in the 0.5-0.6 confidence band, so
+# going higher throws away real detections for almost no precision gain.
+PHONE_MODEL_CONF_THRESHOLD = float(os.getenv("PHONE_MODEL_CONF_THRESHOLD", 0.5))
 
 # Normalised margin the nose must drop below the shoulder line before a
 # student is flagged "sleeping" — avoids false positives from a slight
@@ -150,7 +163,61 @@ FIGHTING_ALERT_THRESHOLD  = int(os.getenv("FIGHTING_ALERT_THRESHOLD", 8))
 ALERT_WINDOW_SECONDS      = int(os.getenv("ALERT_WINDOW_SECONDS", 60))
 
 # ── Storage ──────────────────────────────────────────────────────────────────
-CSV_LOG_PATH = os.getenv("CSV_LOG_PATH", "detection_log.csv")
+CSV_LOG_PATH = os.getenv("CSV_LOG_PATH", "data/detection_log.csv")
+
+# Annotated-frame snapshots captured at alert time, shown as a gallery on the
+# dashboard. Capped at ALERT_LOG_MAXLEN (see detection/engine.py) — the
+# oldest file is deleted as soon as its alert entry is evicted, so this
+# directory never grows unbounded.
+ALERT_SNAPSHOT_DIR = os.getenv("ALERT_SNAPSHOT_DIR", "data/alert_snapshots")
+
+# ── n8n webhook (external automation) ───────────────────────────────────────
+# Optional — leave blank in .env to disable. Point this at an n8n Webhook
+# node's URL; the app POSTs behavior/student/time + the alert snapshot photo
+# (multipart, field name "snapshot") to it, and n8n handles everything
+# downstream (e.g. a Telegram node) — no app changes needed if the n8n
+# workflow changes later.
+N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL", "")
+
+# Only these behaviors trigger the webhook. Sleeping/distracted stay
+# on-dashboard only — they're common and low-urgency; fighting/phone-use are
+# the ones worth paging someone for.
+WEBHOOK_ALERT_BEHAVIORS = {"fighting", "using_phone"}
+
+# ── Rolling-counter alert gate (see utils/alert_counter.py) ─────────────────
+# An event_type (fighting/phone_usage) must be observed this many times
+# within EVENT_ALERT_WINDOW_SECONDS before an alert actually fires —
+# filters out one-off misdetections. The counter resets after the window
+# elapses without reaching the threshold, or after EVENT_ALERT_GAP_SECONDS
+# of no detections (the behavior ended).
+EVENT_ALERT_THRESHOLD      = int(os.getenv("EVENT_ALERT_THRESHOLD", 5))
+EVENT_ALERT_WINDOW_SECONDS = float(os.getenv("EVENT_ALERT_WINDOW_SECONDS", 10))
+EVENT_ALERT_GAP_SECONDS    = float(os.getenv("EVENT_ALERT_GAP_SECONDS", 3))
+
+# After a confirmed alert fires, further detections of the SAME event_type
+# are ignored for this many seconds — otherwise a single ongoing incident
+# (still fighting / still on the phone) would refire again within a second
+# or two, since the counter would just refill from zero and hit the
+# threshold again almost immediately.
+EVENT_ALERT_COOLDOWN_SECONDS = float(os.getenv("EVENT_ALERT_COOLDOWN_SECONDS", 45))
+
+# ── Telegram Bot API alerts (direct — active path) ──────────────────────────
+# Optional — leave both blank in .env to disable. Create a bot via
+# @BotFather on Telegram to get a token, message the bot once so it can see
+# your chat, then ask @userinfobot (or GET .../getUpdates) for your chat id.
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID   = os.getenv("TELEGRAM_CHAT_ID", "")
+
+# ── Activepieces webhook (external automation — currently unused/dormant) ───
+# Kept configured but not wired into detection/engine.py right now (see
+# utils/activepieces_notify.py) — the app POSTs to Telegram directly above
+# instead, since Activepieces wasn't logging runs for confirmed-delivered
+# requests. Revisit once that's sorted out with their support.
+# Optional — leave blank in .env to disable. POSTs a JSON payload
+# {event_type, timestamp, confidence, snapshot} once the counter above
+# confirms a "fighting" or "phone_usage" event; an Activepieces flow
+# handles everything downstream (e.g. a Telegram step).
+ACTIVEPIECES_WEBHOOK_URL = os.getenv("ACTIVEPIECES_WEBHOOK_URL", "")
 
 # ── Reports (weekly/monthly dashboards + downloads) ────────────────────────────
 # Rolling windows ending now, not calendar week/month.

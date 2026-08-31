@@ -9,54 +9,57 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Sign in to the Smart Classroom Monitor dashboard.">
-  <meta name="theme-color" content="#06090f">
+  <meta name="theme-color" content="#0f1729">
   <title>Sign In · Smart Classroom Monitor</title>
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e40af'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='url(%23g)'/%3E%3Cpath d='M9 21V12l7-4 7 4v9M9 21l3-2 5 2 5-2 1 .5M9 21h14M14 12v9M18 12v9' stroke='%23e2e8f0' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='url(%23g)'/%3E%3Cpath d='M9 21V12l7-4 7 4v9M9 21l3-2 5 2 5-2 1 .5M9 21h14M14 12v9M18 12v9' stroke='%2306111f' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --bg:    #06090f;
-      --s0:    #090e18;
-      --s1:    #0d1626;
-      --s2:    #111e32;
-      --b0:    #1c2d44;
-      --b1:    #24385a;
-      --t1:    #e2e8f0;
-      --t2:    #94a3b8;
-      --t3:    #64748b;
-      --acc:   #3b82f6;
-      --acc-d: #1e40af;
-      --err:   #ef4444;
+      --bg:    #0f1729;
+      --s0:    #0b1220;
+      --s1:    #141d33;
+      --s2:    #1a2540;
+      --b0:    #22304f;
+      --b1:    #2e3f66;
+      --t1:    #eef2f9;
+      --t2:    #a9b7d1;
+      --t3:    #6b7ba0;
+      --acc:   #38bdf8;
+      --acc-d: #0ea5e9;
+      --acc-ink: #06111f;
+      --err:   #f43f5e;
       --shadow-2: 0 8px 28px rgba(0,0,0,.5);
       --shadow-3: 0 24px 70px rgba(0,0,0,.55);
-      --glass-card: rgba(13,22,38,.75);
+      --glass-card: rgba(11,18,32,.75);
+      --font-head: 'Poppins', 'Inter', sans-serif;
     }
 
     :root[data-theme="light"] {
-      --bg:    #eef1f7;
+      --bg:    #f4f7fb;
       --s0:    #ffffff;
       --s1:    #ffffff;
-      --s2:    #f1f4f9;
-      --b0:    #e2e6ee;
-      --b1:    #cbd2e0;
-      --t1:    #0f172a;
-      --t2:    #475569;
-      --t3:    #64748b;
-      --acc:   #2563eb;
-      --acc-d: #1e40af;
-      --err:   #dc2626;
-      --shadow-2: 0 8px 28px rgba(15,23,42,.08);
-      --shadow-3: 0 24px 70px rgba(15,23,42,.12);
+      --s2:    #eef2f9;
+      --b0:    #dde4f0;
+      --b1:    #c7d2e8;
+      --t1:    #101828;
+      --t2:    #46536b;
+      --t3:    #7c8aa5;
+      --acc:   #0ea5e9;
+      --acc-d: #0284c7;
+      --acc-ink: #ffffff;
+      --err:   #e11d48;
+      --shadow-2: 0 8px 28px rgba(16,24,40,.08);
+      --shadow-3: 0 24px 70px rgba(16,24,40,.12);
       --glass-card: rgba(255,255,255,.75);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    ::selection { background: rgba(59,130,246,.35); color: var(--t1); }
+    ::selection { background: rgba(56,189,248,.35); color: var(--t1); }
 
     html, body { height: 100%; }
 
@@ -64,9 +67,9 @@
       font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
       background: var(--bg);
       background-image:
-        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(59,130,246,.12) 0%, transparent 55%),
-        radial-gradient(ellipse 45% 35% at 100% 100%, rgba(16,185,129,.05) 0%, transparent 60%),
-        radial-gradient(ellipse 45% 35% at 0% 100%, rgba(59,130,246,.05) 0%, transparent 60%);
+        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(56,189,248,.13) 0%, transparent 55%),
+        radial-gradient(ellipse 45% 35% at 100% 100%, rgba(56,189,248,.05) 0%, transparent 60%),
+        radial-gradient(ellipse 45% 35% at 0% 100%, rgba(56,189,248,.05) 0%, transparent 60%);
       color: var(--t1);
       display: flex; align-items: center; justify-content: center;
       padding: 24px;
@@ -80,7 +83,7 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--b0);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 36px 32px 28px;
       box-shadow: var(--shadow-3);
       position: relative;
@@ -91,16 +94,25 @@
       position: absolute; top: 0; left: 0; right: 0; height: 2px;
       background: linear-gradient(90deg, transparent 0%, var(--acc) 50%, transparent 100%);
     }
+    .card::after {
+      content: '';
+      position: absolute; top: -1px; left: -1px;
+      width: 20px; height: 20px;
+      background: var(--bg);
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+      border-top-left-radius: 18px;
+      pointer-events: none;
+    }
 
     .brand { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; }
     .brand-icon {
-      width: 52px; height: 52px; border-radius: 13px;
+      width: 52px; height: 52px; border-radius: 15px;
       background: linear-gradient(135deg, var(--acc-d), var(--acc));
       display: flex; align-items: center; justify-content: center;
       font-size: 26px;
-      box-shadow: 0 6px 20px rgba(59,130,246,.35);
+      box-shadow: 0 6px 20px rgba(56,189,248,.35);
     }
-    .brand-title { font-size: 17px; font-weight: 700; letter-spacing: -.2px; text-align: center; }
+    .brand-title { font-family: var(--font-head); font-size: 17px; font-weight: 700; letter-spacing: -.2px; text-align: center; }
     .brand-sub {
       font-size: 10.5px; font-weight: 600; color: var(--t3);
       letter-spacing: 1.6px; text-transform: uppercase; text-align: center;
@@ -132,7 +144,7 @@
     .input-wrap input:focus {
       border-color: var(--acc);
       background: var(--s2);
-      box-shadow: 0 0 0 3px rgba(59,130,246,.14);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.16);
     }
     .input-wrap input[type="password"],
     .input-wrap input[type="text"].has-toggle {
@@ -156,17 +168,17 @@
     .submit-btn {
       margin-top: 6px;
       width: 100%;
-      background: linear-gradient(135deg, var(--acc-d), var(--acc));
-      border: none; border-radius: 9px;
+      background: var(--acc);
+      border: none; border-radius: 99px;
       padding: 12px;
-      font-family: inherit; font-size: 13.5px; font-weight: 700; color: #fff;
+      font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--acc-ink);
       letter-spacing: .2px;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(59,130,246,.3);
+      box-shadow: 0 4px 16px rgba(56,189,248,.3);
       transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .submit-btn:hover { filter: brightness(1.08); box-shadow: 0 6px 22px rgba(59,130,246,.4); }
+    .submit-btn:hover { filter: brightness(1.08); box-shadow: 0 6px 22px rgba(56,189,248,.4); }
     .submit-btn:active { transform: translateY(1px); }
     .submit-btn svg { width: 15px; height: 15px; }
 
@@ -274,7 +286,7 @@
       else document.documentElement.removeAttribute('data-theme');
       localStorage.setItem('scm-theme', theme);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', theme === 'light' ? '#eef1f7' : '#06090f');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f7fb' : '#0f1729');
       const btn = document.getElementById('theme-toggle');
       if (btn) btn.classList.toggle('is-light', theme === 'light');
     }

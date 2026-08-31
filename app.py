@@ -21,7 +21,8 @@ import time
 from datetime import datetime, timedelta
 
 from flask import (
-    Flask, Response, jsonify, redirect, render_template, request, send_file, url_for,
+    Flask, Response, jsonify, redirect, render_template, request, send_file,
+    send_from_directory, url_for,
 )
 from flask_login import (
     LoginManager, UserMixin, current_user, login_required, login_user, logout_user,
@@ -40,7 +41,9 @@ app.config["JSON_SORT_KEYS"] = False
 app.secret_key = config.SECRET_KEY
 
 engine = DetectionEngine()
-engine.start()
+# Camera/model loading is deferred until the first authenticated request —
+# see load_user() below — rather than starting the moment the process
+# boots, so detection only runs once someone has actually logged in.
 
 
 # ── Auth ─────────────────────────────────────────────────────────────────────
@@ -58,7 +61,14 @@ class User(UserMixin):
 
 @login_manager.user_loader
 def load_user(user_id: str):
-    return User() if user_id == config.AUTH_USERNAME else None
+    if user_id != config.AUTH_USERNAME:
+        return None
+    # Fires for every authenticated request (fresh login or a remembered
+    # session cookie on a later visit) — engine.start() is idempotent, so
+    # this reliably starts detection on first login without ever
+    # restarting the camera/models on subsequent requests.
+    engine.start()
+    return User()
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -135,6 +145,15 @@ def video_feed():
     return Response(
         generate(),
         mimetype="multipart/x-mixed-replace; boundary=frame",
+    )
+
+
+@app.route("/alert_snapshot/<filename>")
+@login_required
+def alert_snapshot(filename):
+    """Annotated JPEG frame captured at the moment an alert fired."""
+    return send_from_directory(
+        os.path.abspath(config.ALERT_SNAPSHOT_DIR), filename, mimetype="image/jpeg",
     )
 
 
